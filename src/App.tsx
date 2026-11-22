@@ -41,6 +41,7 @@ import { VerifyEmailPage } from './pages/VerifyEmailPage';
 import { JobsPage } from './pages/JobsPage';
 import { EditJobPage, NewJobPage } from './pages/NewJobPage';
 import { CalendarPage } from './pages/CalendarPage';
+import { GuidePage } from './pages/GuidePage';
 import { NotFoundPage, OutreachPage } from './pages/SimplePages';
 
 export function App() {
@@ -93,6 +94,7 @@ export function App() {
           <Route path="activity" element={<JobActivityTab />} />
         </Route>
         <Route path="calendar" element={<CalendarPage />} />
+        <Route path="guide" element={<GuidePage />} />
         <Route path="outreach" element={<OutreachPage />} />
         {/* One job's outreach: /outreach/:jobId (Emails) or /outreach/:jobId/replies. */}
         <Route path="outreach/:jobId/:tab?" element={<OutreachPage />} />

@@ -62,7 +62,7 @@ interface Eligible {
 }
 
 interface CampaignsResponse {
-  settings: { mode: 'sandbox' | 'live'; dailyLimit: number; daySeconds: number; sentLast24h: number; eligible: number };
+  settings: { mode: 'sandbox' | 'live'; preview?: boolean; dailyLimit: number; daySeconds: number; sentLast24h: number; eligible: number };
   eligible: Eligible[];
   campaigns: Campaign[];
 }
@@ -127,7 +127,12 @@ export function EmailsTab({ jobId }: { jobId: string }) {
     <div className="emails-tab">
       <div className={`mode-banner mode-banner--${settings.mode}`}>
         <Mail size={16} aria-hidden="true" />
-        {settings.mode === 'sandbox' ? (
+        {settings.mode === 'sandbox' && settings.preview ? (
+          <span>
+            <strong>Preview mode:</strong> nothing is really delivered. Approved emails are marked as sent and you can read them
+            here, in the campaign below. No real candidate gets mail.
+          </span>
+        ) : settings.mode === 'sandbox' ? (
           <span>
             <strong>Sandbox mode:</strong> outreach emails go to the test inbox,{' '}
             <a href="http://localhost:8025" target="_blank" rel="noreferrer noopener">
@@ -462,9 +467,15 @@ function MessageRow({ jobId, message, now }: { jobId: string; message: Message; 
   const [body, setBody] = useState(message.body);
   const [saved, setSaved] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
   const dirty = subject !== message.subject || body !== message.body;
-  // New text from the server (e.g. the AI just finished the draft): show it, unless being edited.
+  // The text we last got from the server. Comparing the boxes with THIS (not with the new
+  // text that just arrived) tells "the recruiter is typing" apart from "the AI just wrote it".
+  // Before, a draft that arrived late (the follow-ups are saved one after another) always
+  // looked "edited", so its boxes stayed empty until the page was reloaded.
+  const synced = useRef({ subject: message.subject, body: message.body });
   useEffect(() => {
-    if (!dirty) {
+    const untouched = subject === synced.current.subject && body === synced.current.body;
+    synced.current = { subject: message.subject, body: message.body };
+    if (untouched) {
       setSubject(message.subject);
       setBody(message.body);
     }

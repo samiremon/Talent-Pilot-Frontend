@@ -936,7 +936,7 @@ export function ApproveCampaignCard({ card, onDecided }: { card: ActionCard; onD
         <p className="small">
           {payload.emails} email{payload.emails === 1 ? '' : 's'} to {payload.candidates} candidate{payload.candidates === 1 ? '' : 's'}
           {(payload.stepDays?.length ?? 1) > 1 ? `, sent on Day ${payload.stepDays!.join(' / ')} (follow-ups stop if they reply)` : ''}.
-          {payload.mode === 'sandbox' ? ' Sandbox: they go to the test inbox (Mailpit), not to real candidates.' : ' Live: real emails to the candidates.'}
+          {payload.mode === 'sandbox' ? ' Sandbox: they go to the test inbox, not to real candidates.' : ' Live: real emails to the candidates.'}
         </p>
         {error && (
           <p className="form-error" role="alert">

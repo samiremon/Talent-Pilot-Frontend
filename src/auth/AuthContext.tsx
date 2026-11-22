@@ -13,6 +13,11 @@
  * On page load we ask the backend `GET /auth/me`. The browser sends the login cookie
  * automatically, so a refresh keeps you logged in. "Continue with Google" also lands
  * here: Google sends the browser back to the app already logged in.
+ *
+ * Demo sites: when the backend has DEMO_LOGIN_ENABLED=true, a visitor who isn't logged in is
+ * signed in as the demo recruiter automatically, so the app opens straight on the dashboard.
+ * Pressing "Log out" remembers (for this browser tab) not to do it again, so the login page
+ * can still be reached.
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { api, ApiError } from '../api';
@@ -44,6 +49,24 @@ export type SignupResult = { needsVerification: false } | { needsVerification: t
 
 const AuthContext = createContext<AuthState | null>(null);
 
+/** Set when someone presses "Log out", so the demo auto-login doesn't sign them straight back in. */
+const LOGGED_OUT_KEY = 'tp_logged_out';
+const loggedOutOnPurpose = () => {
+  try {
+    return sessionStorage.getItem(LOGGED_OUT_KEY) === '1';
+  } catch {
+    return false; // storage blocked: behave as if never logged out
+  }
+};
+const rememberLogout = (on: boolean) => {
+  try {
+    if (on) sessionStorage.setItem(LOGGED_OUT_KEY, '1');
+    else sessionStorage.removeItem(LOGGED_OUT_KEY);
+  } catch {
+    /* storage blocked: nothing to remember */
+  }
+};
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUserState] = useState<User | null>(null);
   const [status, setStatus] = useState<AuthStatus>('loading');
@@ -58,8 +81,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const controller = new AbortController();
     api<{ user: User }>('/auth/me', { signal: controller.signal })
       .then(({ user }) => signedIn(user))
-      .catch((err: unknown) => {
+      .catch(async (err: unknown) => {
         if (err instanceof DOMException && err.name === 'AbortError') return;
+        // Not logged in. On a demo site, log in as the demo recruiter right away.
+        if (!loggedOutOnPurpose()) {
+          try {
+            const demo = await api<{ email: string; password: string }>('/auth/demo', { signal: controller.signal });
+            const { user } = await api<{ user: User }>('/auth/login', { method: 'POST', body: demo, signal: controller.signal });
+            signedIn(user);
+            return;
+          } catch (demoErr) {
+            if (demoErr instanceof DOMException && demoErr.name === 'AbortError') return;
+            // 404 = demo login is off (normal sites). Fall through to the login page.
+          }
+        }
         // 401 = simply not logged in. Anything else (backend down) also shows the login page,
         // where the backend status indicator explains what's wrong.
         setUserState(null);
@@ -73,6 +108,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const login = useCallback(
     async (email: string, password: string) => {
       const { user } = await api<{ user: User }>('/auth/login', { method: 'POST', body: { email, password } });
+      rememberLogout(false);
       signedIn(user);
     },
     [signedIn],
@@ -108,6 +144,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Even if the server call fails, forget the user locally so the UI logs out.
       if (!(err instanceof ApiError)) throw err;
     } finally {
+      rememberLogout(true);
       setUserState(null);
       setStatus('signed-out');
     }
