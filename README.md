@@ -1,5 +1,7 @@
 # TalentPilot Frontend
 
+**[🚀 Live Demo](https://talent-pilot-frontend.vercel.app/) | [🎥 Watch Demo Video](https://www.youtube.com/watch?v=epTbejnCjto&t=1s)**
+
 The web app for **TalentPilot**, a chat-first AI recruiting co-worker. A recruiter pastes a job description, and TalentPilot creates the job, finds and scores candidates, sends outreach, reads replies, books meetings and tracks every candidate to hire.
 
 Every action can be done by asking the AI in the chat or by hand in the app. The AI never acts on its own: each action is a card the recruiter confirms first.
